@@ -1,0 +1,154 @@
+{% comment %}
+  custom-filter-sidebar.liquid  →  goes in the snippets/ folder
+  Purpose: Renders the left-side filter panel on the collection page.
+  Shopify automatically provides collection.filters based on your products.
+  Included via: {% render 'custom-filter-sidebar' %} in collection-sidebar.liquid
+{% endcomment %}
+
+{% comment %} Mobile: button to open the sidebar {% endcomment %}
+<button class="filter-toggle-btn" id="FilterToggleBtn" type="button" aria-label="Open filters">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+  <span class="filter-toggle-label">Filters
+    {% assign active_count = 0 %}
+    {% for filter in collection.filters %}
+      {% for value in filter.values %}
+        {% if value.active %}{% assign active_count = active_count | plus: 1 %}{% endif %}
+      {% endfor %}
+    {% endfor %}
+    {% if active_count > 0 %}({{ active_count }}){% endif %}
+  </span>
+</button>
+
+{% comment %} Mobile: dark overlay behind the sidebar {% endcomment %}
+<div class="filter-sidebar-overlay" id="FilterSidebarOverlay"></div>
+
+{% comment %} THE SIDEBAR PANEL {% endcomment %}
+<div class="filter-sidebar" id="FilterSidebar" role="complementary" aria-label="Product filters">
+
+  <div class="filter-sidebar__header">
+    <h3 class="filter-sidebar__title">Filter By</h3>
+    <button
+      id="FilterSidebarClose"
+      class="filter-sidebar__close"
+      type="button"
+      aria-label="Close filters"
+    >&#x2715;</button>
+  </div>
+
+  {% comment %}
+    Loop through each filter Shopify provides for this collection.
+    filter.type can be 'list' (checkboxes) or 'price_range' (min/max inputs)
+  {% endcomment %}
+
+  {% if collection.filters.size > 0 %}
+
+    <form id="FiltersForm" action="{{ collection.url }}">
+
+      {% comment %} Keep the sort_by value when filters are applied {% endcomment %}
+      {% if collection.sort_by != blank %}
+        <input type="hidden" name="sort_by" value="{{ collection.sort_by }}">
+      {% endif %}
+
+      {% for filter in collection.filters %}
+        <div class="filter-group">
+
+          <button
+            class="filter-group__title"
+            type="button"
+            aria-expanded="true"
+            aria-controls="FilterGroup-{{ forloop.index }}"
+          >
+            {{ filter.label }}
+            <svg class="filter-group__arrow" width="10" height="6" viewBox="0 0 10 6" fill="none">
+              <path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="filter-group__body" id="FilterGroup-{{ forloop.index }}">
+
+            {% if filter.type == 'list' %}
+              <ul class="filter-group__list">
+                {% for value in filter.values %}
+                  <li class="filter-group__item">
+                    <label class="filter-group__label">
+                      <input
+                        type="checkbox"
+                        name="{{ value.param_name }}"
+                        value="{{ value.value }}"
+                        {% if value.active %}checked{% endif %}
+                        {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                        class="filter-checkbox"
+                      >
+                      <span class="filter-group__label-text">{{ value.label }}</span>
+                      <span class="filter-group__count">({{ value.count }})</span>
+                    </label>
+                  </li>
+                {% endfor %}
+              </ul>
+
+            {% elsif filter.type == 'price_range' %}
+              <div class="price-range">
+                <div class="price-range__field">
+                  <span class="price-range__currency">{{ cart.currency.symbol }}</span>
+                  <input
+                    class="price-range__input"
+                    type="number"
+                    name="{{ filter.min_value.param_name }}"
+                    id="Filter-{{ filter.label | handleize }}-min"
+                    {% if filter.min_value.value %}
+                      value="{{ filter.min_value.value | divided_by: 100.0 | floor }}"
+                    {% endif %}
+                    placeholder="0"
+                    min="0"
+                    max="{{ filter.range_max | divided_by: 100.0 | ceil }}"
+                    aria-label="Minimum price"
+                  >
+                </div>
+                <span class="price-range__separator">—</span>
+                <div class="price-range__field">
+                  <span class="price-range__currency">{{ cart.currency.symbol }}</span>
+                  <input
+                    class="price-range__input"
+                    type="number"
+                    name="{{ filter.max_value.param_name }}"
+                    id="Filter-{{ filter.label | handleize }}-max"
+                    {% if filter.max_value.value %}
+                      value="{{ filter.max_value.value | divided_by: 100.0 | ceil }}"
+                    {% endif %}
+                    placeholder="{{ filter.range_max | divided_by: 100.0 | ceil }}"
+                    min="0"
+                    max="{{ filter.range_max | divided_by: 100.0 | ceil }}"
+                    aria-label="Maximum price"
+                  >
+                </div>
+              </div>
+            {% endif %}
+
+          </div>
+        </div>
+      {% endfor %}
+
+      <div class="filter-sidebar__actions">
+        <button type="submit" class="filter-sidebar__apply-btn">
+          Apply Filters
+        </button>
+        <a href="{{ collection.url }}" class="filter-sidebar__clear-btn">
+          Clear All
+        </a>
+      </div>
+
+    </form>
+
+  {% else %}
+    {% comment %} Show this if no filters are set up in Shopify Admin yet {% endcomment %}
+    <div class="filter-sidebar__empty">
+      <p>No filters available.</p>
+      <p style="font-size:12px; color:#999; margin-top:8px;">
+        Go to Shopify Admin → Search &amp; Discovery → Filters to add filters.
+      </p>
+    </div>
+  {% endif %}
+
+</div>

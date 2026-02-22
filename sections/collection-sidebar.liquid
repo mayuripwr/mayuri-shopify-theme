@@ -1,0 +1,338 @@
+{% comment %}
+  collection-sidebar.liquid
+  Purpose: Layout wrapper for the collection page.
+  Places the filter sidebar on the LEFT and product grid on the RIGHT.
+  This section is referenced in templates/collection.json
+{% endcomment %}
+
+{% paginate collection.products by 12 %}
+
+<div class="collection-layout">
+
+  {% comment %} ── LEFT: Filter Sidebar ── {% endcomment %}
+  <div class="collection-layout__sidebar">
+    {% render 'custom-filter-sidebar' %}
+  </div>
+
+  {% comment %} ── RIGHT: Sort Bar + Products + Pagination ── {% endcomment %}
+  <div class="collection-layout__main">
+
+    {% comment %} Toolbar: product count + sort dropdown {% endcomment %}
+    <div class="collection-toolbar">
+      <p class="collection-toolbar__count">
+        {{ collection.products_count }}
+        {{ collection.products_count | pluralize: 'product', 'products' }}
+      </p>
+
+      <div class="collection-toolbar__sort">
+        <label for="SortBy" class="collection-toolbar__sort-label">Sort by:</label>
+        <select
+          name="sort_by"
+          id="SortBy"
+          class="collection-toolbar__sort-select"
+          onchange="window.location.search = 'sort_by=' + this.value"
+        >
+          {% assign sort_by = collection.sort_by | default: collection.default_sort_by %}
+          {% for option in collection.sort_options %}
+            <option value="{{ option.value }}" {% if option.value == sort_by %}selected{% endif %}>
+              {{ option.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    {% comment %} Active filter pills — shows what filters are currently applied {% endcomment %}
+    {% assign has_active_filters = false %}
+    {% for filter in collection.filters %}
+      {% for value in filter.values %}
+        {% if value.active %}{% assign has_active_filters = true %}{% endif %}
+      {% endfor %}
+      {% if filter.type == 'price_range' %}
+        {% if filter.min_value.value or filter.max_value.value %}
+          {% assign has_active_filters = true %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if has_active_filters %}
+      <div class="active-filters">
+        <span class="active-filters__label">Active:</span>
+        {% for filter in collection.filters %}
+          {% for value in filter.values %}
+            {% if value.active %}
+              <a href="{{ value.url_to_remove }}" class="active-filter-tag">
+                {{ filter.label }}: {{ value.label }}
+                <span class="active-filter-tag__remove">&#x2715;</span>
+              </a>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+        <a href="{{ collection.url }}" class="active-filters__clear">Clear all</a>
+      </div>
+    {% endif %}
+
+    {% comment %} Product Grid {% endcomment %}
+    {% if collection.products.size > 0 %}
+      <div class="custom-product-grid">
+        {% for product in collection.products %}
+          <div class="custom-product-card">
+            <a href="{{ product.url }}" class="custom-product-card__link">
+
+              <div class="custom-product-card__image-wrap">
+                {% if product.featured_image %}
+                  <img
+                    src="{{ product.featured_image | img_url: '400x400', crop: 'center' }}"
+                    alt="{{ product.featured_image.alt | escape }}"
+                    class="custom-product-card__image"
+                    loading="lazy"
+                    width="400"
+                    height="400"
+                  >
+                {% else %}
+                  <div class="custom-product-card__no-image">No Image</div>
+                {% endif %}
+
+                {% if product.compare_at_price > product.price %}
+                  <span class="custom-product-card__badge custom-product-card__badge--sale">Sale</span>
+                {% endif %}
+
+                {% unless product.available %}
+                  <span class="custom-product-card__badge custom-product-card__badge--sold">Sold Out</span>
+                {% endunless %}
+              </div>
+
+              <div class="custom-product-card__info">
+                {% if product.vendor != blank %}
+                  <p class="custom-product-card__vendor">{{ product.vendor }}</p>
+                {% endif %}
+                <h3 class="custom-product-card__title">{{ product.title }}</h3>
+                <div class="custom-product-card__price">
+                  {% if product.compare_at_price > product.price %}
+                    <span class="custom-product-card__price--compare">{{ product.compare_at_price | money }}</span>
+                    <span class="custom-product-card__price--sale">{{ product.price | money }}</span>
+                  {% else %}
+                    <span>{{ product.price | money }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </a>
+
+            {% if product.first_available_variant %}
+              <button
+                class="custom-product-card__add-btn"
+                data-add-to-cart
+                data-variant-id="{{ product.first_available_variant.id }}"
+                aria-label="Add {{ product.title | escape }} to cart"
+              >
+                Add to Cart
+              </button>
+            {% else %}
+              <button class="custom-product-card__add-btn" disabled>Sold Out</button>
+            {% endif %}
+
+          </div>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <div class="collection-empty">
+        <p>No products found matching your filters.</p>
+        <a href="{{ collection.url }}">Clear all filters</a>
+      </div>
+    {% endif %}
+
+    {% if paginate.pages > 1 %}
+      <div class="collection-pagination">{{ paginate | default_pagination }}</div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endpaginate %}
+
+<style>
+  .collection-layout {
+    display: flex;
+    gap: 0;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+    align-items: flex-start;
+  }
+
+  .collection-layout__sidebar { flex-shrink: 0; width: 260px; }
+
+  .collection-layout__main { flex: 1; min-width: 0; padding-left: 32px; }
+
+  .collection-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e8e8e8;
+  }
+
+  .collection-toolbar__count { font-size: 14px; color: #666; margin: 0; }
+
+  .collection-toolbar__sort { display: flex; align-items: center; gap: 8px; }
+
+  .collection-toolbar__sort-label { font-size: 13px; color: #666; }
+
+  .collection-toolbar__sort-select {
+    padding: 7px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 13px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .active-filters__label { font-size: 13px; color: #666; }
+
+  .active-filter-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    background: #000;
+    color: #fff;
+    border-radius: 20px;
+    font-size: 12px;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+
+  .active-filter-tag:hover { background: #333; }
+  .active-filter-tag__remove { opacity: 0.7; font-size: 11px; }
+  .active-filters__clear { font-size: 12px; color: #666; text-decoration: underline; }
+
+  .custom-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .custom-product-card { display: flex; flex-direction: column; }
+
+  .custom-product-card__link { text-decoration: none; color: inherit; flex: 1; }
+
+  .custom-product-card__image-wrap {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #f5f5f5;
+    aspect-ratio: 1 / 1;
+  }
+
+  .custom-product-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+  }
+
+  .custom-product-card__image-wrap:hover .custom-product-card__image { transform: scale(1.05); }
+
+  .custom-product-card__no-image {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ccc;
+    font-size: 14px;
+  }
+
+  .custom-product-card__badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 3px;
+  }
+
+  .custom-product-card__badge--sale { background: #e53e3e; color: #fff; }
+  .custom-product-card__badge--sold { background: #666; color: #fff; }
+
+  .custom-product-card__info { padding: 12px 0 10px; }
+
+  .custom-product-card__vendor {
+    font-size: 11px;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 0 4px;
+  }
+
+  .custom-product-card__title { font-size: 14px; font-weight: 500; margin: 0 0 6px; line-height: 1.35; }
+
+  .custom-product-card__price { font-size: 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+
+  .custom-product-card__price--compare { text-decoration: line-through; color: #999; font-weight: 400; font-size: 12px; }
+
+  .custom-product-card__price--sale { color: #e53e3e; }
+
+  .custom-product-card__add-btn {
+    margin-top: 10px;
+    width: 100%;
+    padding: 11px;
+    background: #000;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .custom-product-card__add-btn:hover { background: #333; }
+  .custom-product-card__add-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .collection-empty { text-align: center; padding: 60px 20px; color: #666; }
+
+  .collection-empty a {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 10px 24px;
+    background: #000;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  .collection-pagination { margin-top: 40px; text-align: center; }
+
+  @media (max-width: 1024px) {
+    .custom-product-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 768px) {
+    .collection-layout { flex-direction: column; padding: 16px; }
+    .collection-layout__sidebar { width: 100%; }
+    .collection-layout__main { padding-left: 0; padding-top: 20px; }
+    .custom-product-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  }
+
+  @media (max-width: 480px) {
+    .custom-product-grid { grid-template-columns: 1fr; }
+  }
+</style>
