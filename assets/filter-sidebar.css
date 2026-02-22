@@ -1,0 +1,243 @@
+/* ============================================
+   FILTER SIDEBAR — filter-sidebar.css
+   Purpose: Styles the left-side filter panel
+   on collection/product listing pages
+============================================ */
+
+/* ----- Sidebar Container ----- */
+.filter-sidebar {
+  width: 260px;
+  min-width: 260px;
+  padding: 20px;
+  background: #fff;
+  border-right: 1px solid #e8e8e8;
+  position: sticky;
+  top: 20px;
+  align-self: flex-start; /* stays at top while products scroll */
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.filter-sidebar__title {
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #000;
+}
+
+/* ----- Each Filter Group (Color, Size, Price...) ----- */
+.filter-group {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.filter-group:last-child {
+  border-bottom: none;
+}
+
+.filter-group__title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* Arrow icon to collapse/expand filter groups */
+.filter-group__title::after {
+  content: '▾';
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+
+.filter-group__title.is-collapsed::after {
+  transform: rotate(-90deg);
+}
+
+/* ----- Checkbox Filter Items ----- */
+.filter-group__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.filter-group__item {
+  margin-bottom: 10px;
+}
+
+.filter-group__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+  transition: color 0.15s;
+  line-height: 1.4;
+}
+
+.filter-group__label:hover {
+  color: #000;
+}
+
+.filter-group__label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #000; /* makes checkbox black when checked */
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Count badge next to each filter option e.g. "Red (12)" */
+.filter-group__count {
+  margin-left: auto;
+  font-size: 12px;
+  color: #999;
+}
+
+/* ----- Price Range Filter ----- */
+.price-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.price-range__separator {
+  color: #999;
+  font-size: 13px;
+}
+
+.price-range input[type="number"] {
+  width: 80px;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  background: #fafafa;
+  transition: border-color 0.2s;
+  -moz-appearance: textfield; /* removes arrows in Firefox */
+}
+
+.price-range input[type="number"]:focus {
+  outline: none;
+  border-color: #000;
+  background: #fff;
+}
+
+/* Remove number input arrows in Chrome */
+.price-range input::-webkit-outer-spin-button,
+.price-range input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+/* ----- Apply / Clear Buttons ----- */
+.filter-sidebar__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.filter-sidebar__apply-btn {
+  width: 100%;
+  padding: 12px;
+  background: #000;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.filter-sidebar__apply-btn:hover {
+  background: #333;
+}
+
+.filter-sidebar__clear-btn {
+  width: 100%;
+  padding: 11px;
+  background: transparent;
+  color: #666;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  text-decoration: none;
+  display: block;
+}
+
+.filter-sidebar__clear-btn:hover {
+  border-color: #000;
+  color: #000;
+}
+
+/* ----- Active filter indicator ----- */
+.filter-group__label input:checked + span {
+  font-weight: 600;
+  color: #000;
+}
+
+/* ----- Mobile: hide sidebar, show toggle button ----- */
+@media (max-width: 768px) {
+  .filter-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 999;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    max-height: 100vh;
+    width: 280px;
+    box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+  }
+
+  .filter-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .filter-sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 998;
+  }
+
+  .filter-sidebar-overlay.is-active {
+    display: block;
+  }
+
+  .filter-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    margin-bottom: 16px;
+  }
+}
+
+@media (min-width: 769px) {
+  .filter-toggle-btn {
+    display: none; /* hide toggle on desktop */
+  }
+}
